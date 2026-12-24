@@ -18,15 +18,18 @@ function chart(){const spb=60/bpm,st=spb/2,ns=[],bs=bars(it);
   ns.sort((a,b)=>a.t-b.t);return{ns,bs,spb,st,end,mine:ns.filter(n=>n.mine)}}
 
 /* ---- run */
+let slowSaid=false,syn=null;
 async function start(auto){if(starting)return;starting=true;try{
-  halt();const c=chart();if(!c.mine.length&&!auto){tab='play';show('Switch on at least one limb that this exercise uses.');return}
+  halt();if(syn)syn.stop();const c=chart();if(!c.mine.length&&!auto){tab='play';show('Switch on at least one limb that this exercise uses.');return}
   audio();if(ac.state!=='running'){await Promise.race([ac.resume(),new Promise(r=>setTimeout(r,400))]);if(ac.state!=='running'){toast('Tap the screen once to switch the sound on, then start again.');return}}
-  ck=null;outLat=Math.min(.4,(ac.outputLatency||0)+(ac.baseLatency||0));
-  run={...c,auto,t0:snd()+.15+c.spb*4,sw:T(),step:-8,ai:0,mi:0,str:0,best:0,ext:0,src:{kit:0,screen:0},open:[0,0]};
+  const w=SoundClock.ready();if(w){toast('Getting the sound ready…');await w}
+  if(SoundClock.slow()&&!slowSaid){slowSaid=true;toast(`Your sound arrives ${SoundClock.delay()} ms late (Bluetooth?). Use the speaker or a wire.`)}
+  newBus();SoundClock.hold(c.end*1000+20000);
+  run={...c,auto,t0:ac.currentTime+.15+c.spb*4,sw:T(),step:-8,ai:0,mi:0,str:0,best:0,ext:0,src:{kit:0,screen:0},open:[0,0]};
   $('#over').hidden=true;$('#menu').textContent='Stop';say={t:auto?'Watch':c.bs[0].n||'Ready',at:T()};run.iv=setInterval(sched,40);awake();sched();loop()
  }finally{starting=false}}
-function halt(){if(run){clearInterval(run.iv);run=null;ended=T();$('#menu').textContent='Setup'}cancelAnimationFrame(raf)}
-function sched(){if(!run)return;const h=ac.currentTime+.16;
+function halt(){if(run){clearInterval(run.iv);endBus();run=null;ended=T();$('#menu').textContent='Setup'}cancelAnimationFrame(raf)}
+function sched(){if(!run)return;const h=ac.currentTime+.7;   // booked well ahead, so a frozen screen never makes a sound late
   while(run.step<run.bs.length*8&&run.t0+run.step*run.st<h){const t=Math.max(run.t0+run.step*run.st,ac.currentTime),s=run.step;if(s<0){if(s%2===0)tone(t,s===-8?1300:950,.06,.3,'square')}else back(s>>3,s&7,t,run.spb);run.step++}
   while(run.ai<run.ns.length&&run.t0+run.ns[run.ai].t<h){const n=run.ns[run.ai++];if(!n.mine||run.auto){drum(n.v,n.ch,run.t0+n.t);n.app=1}}}
 function light(v){flash[v]=T();const g=$('#kit [data-v="'+v+'"]');if(g){g.classList.add('lit');clearTimeout(g._t);g._t=setTimeout(()=>g.classList.remove('lit'),110)}}
@@ -38,11 +41,11 @@ function hit(v,ts,src='screen',art){light(v);const heard=src!=='kit'||opt.echo;
   if(heard)drum(v,q?q.ch:'x',ac.currentTime);
   if(q){run.src[src]++;if(src==='kit'&&v==='HH'&&q.ch==='o'){run.open[1]++;if(/open/.test(art||''))run.open[0]++}judge(q,t-q.t)}else if(t>-.15)run.ext++}
 function judge(n,dt){const a=Math.abs(dt);n.j=a<=.03?2:a<=.07?1:.4;n.dt=dt*1000;n.at=T();burst(n);run.str++;run.best=Math.max(run.best,run.str)}
-function upd(){const t=now(),b=Math.floor(t/run.spb/4);
+function upd(){const t=see(),h=now(),b=Math.floor(t/run.spb/4);
   if(b!==run.cb&&b>=0&&run.bs[b]){run.cb=b;if(run.bs[b].n)say={t:run.bs[b].n,at:T()};else if(run.bs[b].nx)say={t:'Next: '+run.bs[b].nx.replace(/ next$/,''),at:T()}}
   for(const n of run.ns){if(n.t>t)break;if(n.app&&!n.lit){n.lit=1;light(n.v)}}
   const late=it.cal?.28:.12+Math.max(0,kitOff(),offS)/1000;
-  for(;run.mi<run.mine.length;run.mi++){const n=run.mine[run.mi];if(run.auto&&t>=n.t&&!n.j)judge(n,0);if(n.t>(run.auto?t:t-late))break;if(!n.j){n.j=-1;run.str=0}}
+  for(;run.mi<run.mine.length;run.mi++){const n=run.mine[run.mi];if(run.auto&&t>=n.t&&!n.j)judge(n,0);if(n.t>(run.auto?t:h-late))break;if(!n.j){n.j=-1;run.str=0}}
   if(t>run.end+.9)done()}
 function loop(){if(!run)return;upd();if(!run)return;draw();raf=requestAnimationFrame(loop)}
 let wl=null;async function awake(){try{if(!wl&&navigator.wakeLock){wl=await navigator.wakeLock.request('screen');wl.addEventListener('release',()=>{wl=null})}}catch(_){}}
@@ -77,7 +80,7 @@ const esc=x=>String(x).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',
 const chip=(a,on,t)=>`<button class="chip" data-a="${a}" aria-pressed="${!!on}">${t}</button>`;
 const hint=()=>KIT.names.length&&opt.remote?`<p class="mut hint">At the kit: crash twice to play${nextStep?', high tom twice for the next step':''}.</p>`:'';
 function result(html,btns,next=1){tab='res';nextStep=btns[next]?btns[next][1]:null;$('#panel').innerHTML=`<div class="body">${html}</div><div class="foot">${btns.map((b,i)=>`<button class="${i?'sec':'big'}" data-b="${i}">${b[0]}</button>`).join('')}<button class="sec" data-a="tab:play">All drills</button>${hint()}</div>`;$('#panel')._b=btns;$('#over').hidden=false;idle();kit()}
-function show(msg){if(run)return;nextStep=null;$('#panel')._b=null;const tabs=`<div class="tabs" role="tablist">${[['play','Play'],['setup','Setup'],['kit','Kit']].map(([k,n])=>`<button role="tab" data-a="tab:${k}" aria-selected="${tab===k}">${n}${k==='kit'&&KIT.names.length?' ✓':''}</button>`).join('')}<a href="../#game">DrumPath</a></div>`;let h,f='';
+function show(msg){if(run)return;if(syn){syn.stop();syn=null}nextStep=null;$('#panel')._b=null;const tabs=`<div class="tabs" role="tablist">${[['play','Play'],['setup','Setup'],['kit','Kit']].map(([k,n])=>`<button role="tab" data-a="tab:${k}" aria-selected="${tab===k}">${n}${k==='kit'&&KIT.names.length?' ✓':''}</button>`).join('')}<a href="../#game">DrumPath</a></div>`;let h,f='';
   if(tab==='setup')h=`<h3 style="margin-top:0">Place</h3><div class="row">${Object.keys(VN).map(k=>chip('place:'+k,k===vn,VN[k][0])).join('')}</div>
     <h3>Effects</h3><div class="row">${['Calm','Full'].map((x,i)=>chip('fx:'+i,i===opt.fx,x)).join('')}</div>
     <h3>Kit drawing</h3><div class="row">${[[1,'Clear'],[2,'Faint'],[0,'Hidden']].map(([i,x])=>chip('kit:'+i,i===opt.kit,x)).join('')}</div>
@@ -85,10 +88,12 @@ function show(msg){if(run)return;nextStep=null;$('#panel')._b=null;const tabs=`<
     <h3>Screen and keyboard delay</h3><div class="row"><button class="chip" data-a="offS:-5" aria-label="5 milliseconds less">−5</button><span class="val">${offS} ms</span><button class="chip" data-a="offS:5" aria-label="5 milliseconds more">+5</button></div>
     <h3>Screen</h3><div class="row"><button class="chip" data-a="full">Full screen</button><a class="chip" style="display:inline-flex;align-items:center;color:inherit;text-decoration:none" href="../#game">Open DrumPath</a></div>
     <p class="mut" style="margin-top:10px">${fps?`Last run: ${fps} frames a second${lowQ?', with the picture simplified to keep up':''}. `:''}Keys: D pedal, F snare, J hi-hat or ride, Space kick, T Y G toms, H crash.</p>`;
+  else if(tab==='sync')h='<h2>Sync check</h2><div id="synck"></div>';
   else if(tab==='kit')h=`<p>${KIT.names.length?`<span class="ok">Connected:</span> ${esc(KIT.names.join(', '))}`:KIT.err?`<span class="bad">${esc(KIT.err)}</span>`:'Plug the module into the tablet with USB, then connect.'}</p>
-    <div class="row" style="margin-top:8px"><button class="chip" data-a="connect">${KIT.names.length?'Reconnect':'Connect the kit'}</button><button class="chip" data-a="cal">Timing check</button><button class="chip" data-a="copy">Copy kit report</button></div>
+    <div class="row" style="margin-top:8px"><button class="chip" data-a="connect">${KIT.names.length?'Reconnect':'Connect the kit'}</button><button class="chip" data-a="cal">Timing check</button><button class="chip" data-a="tab:sync">Sync check</button><button class="chip" data-a="copy">Copy kit report</button></div>
     <h3>Last hits</h3><div class="log" id="klog"></div>
     <h3>Kit delay</h3><div class="row"><button class="chip" data-a="offK:-5" aria-label="5 milliseconds less">−5</button><span class="val">${kitOff()} ms</span><button class="chip" data-a="offK:5" aria-label="5 milliseconds more">+5</button><span class="mut">${offK==null?(KIT.from==='DrumPath'?'from DrumPath':'not measured yet'):'set in this game'}</span></div>
+    <h3>Picture delay on this device</h3><div class="row"><button class="chip" data-a="pic:-5" aria-label="Picture 5 milliseconds earlier">−5</button><span class="val">${SoundClock.pic} ms</span><button class="chip" data-a="pic:5" aria-label="Picture 5 milliseconds later">+5</button><span class="mut">shared with DrumPath; moves the picture, not your score</span></div>
     <h3>Sound of your own hits</h3><div class="row">${chip('echo:0',!opt.echo,'Module only')}${chip('echo:1',opt.echo,'Module and tablet')}</div>
     <h3>Start from the kit</h3><div class="row">${chip('remote:1',opt.remote,'On')}${chip('remote:0',!opt.remote,'Off')}</div>
     <h3>Assign a pad</h3><p class="mut">Pads come from ${KIT.from==='DrumPath'?'your DrumPath setup':'the Nitro’s standard notes'}. Pick one, then hit it.</p><div class="row" style="margin-top:6px">${Object.keys(V).map(v=>chip('learn:'+v,KIT.learn===v,V[v][0])).join('')}</div>`;
@@ -97,9 +102,9 @@ function show(msg){if(run)return;nextStep=null;$('#panel')._b=null;const tabs=`<
     ${it.cal?'':`<h3>I play (the app plays the rest)</h3><div class="row">${LK.map(l=>u.has(l)?chip('limb:'+l,me.has(l),L[l]):'').join('')}</div>`}
     <h3>Drills</h3><div class="row">${DR.map(x=>chip('pick:'+x.id,x===it,x.n)).join('')}</div><h3>Songs</h3><div class="row">${SG.map(x=>chip('pick:'+x.id,x===it,x.n)).join('')}</div>`;
     f=`<div class="foot"><button class="big" data-a="go">Play</button><button class="sec" data-a="watch">Watch it first</button>${hint()}</div>`}
-  const o=$('#panel .body'),sc=o&&$('#panel')._t===tab?o.scrollTop:0;$('#panel').innerHTML=tabs+`<div class="body">${h}</div>`+f;$('#panel')._t=tab;$('#panel .body').scrollTop=sc;$('#over').hidden=false;$('#menu').textContent=tab==='setup'?'Play':'Setup';kitLog();idle();kit()}
+  const o=$('#panel .body'),sc=o&&$('#panel')._t===tab?o.scrollTop:0;$('#panel').innerHTML=tabs+`<div class="body">${h}</div>`+f;$('#panel')._t=tab;$('#panel .body').scrollTop=sc;$('#over').hidden=false;if(tab==='sync'){audio();syn=syncCheck($('#synck'),{ctx:ac,cls:{b:'sec',pri:'big'},save:v=>{SoundClock.setPic(v);tab='kit';show();toast(`Picture delay saved: ${SoundClock.pic} ms.`)},close:()=>{tab='kit';show()}})}$('#menu').textContent=tab==='setup'?'Play':'Setup';kitLog();idle();kit()}
 function kitLog(){const e=$('#klog');if(e)e.textContent=KIT.last.join('\n')||'Nothing yet. Hit a pad.'}
-function kitChanged(){if(!run&&tab!=='res')show();else if(!run&&KIT.names.length)toast('Kit connected.')}
+function kitChanged(){if(!run&&tab!=='res'&&tab!=='sync')show();else if(!run&&KIT.names.length)toast('Kit connected.')}
 function pick(x){halt();it=x;setBpm(it.cal?it.bpm:firstBpm(it));me=new Set(LK);if(!it.cal)LS.set('it',it.id);tab='play';show()}
 const ALL=[...DR,...SG,CAL];
 $('#panel').addEventListener('click',async e=>{const q=e.target.closest('button');if(!q)return;const P=$('#panel');if(q.dataset.b){const b=P._b[+q.dataset.b];return b[1]()}
@@ -109,7 +114,7 @@ $('#panel').addEventListener('click',async e=>{const q=e.target.closest('button'
   if(a==='bpm'){setBpm(bpm+ +x);const m=LS.get('bpm',{});m[it.id]=bpm;LS.set('bpm',m)}
   else if(a==='limb')me.has(x)?me.delete(x):me.add(x);
   else if(a==='place'){vn=opt.place=x;scene()}
-  else if(a==='offS')setOff('screen',offS+ +x);else if(a==='offK')setOff('kit',kitOff()+ +x);
+  else if(a==='pic')SoundClock.setPic(SoundClock.pic+ +x);else if(a==='offS')setOff('screen',offS+ +x);else if(a==='offK')setOff('kit',kitOff()+ +x);
   else if(a==='learn'){KIT.learn=KIT.learn===x?null:x;if(KIT.learn&&!KIT.names.length)toast('Connect the kit first.')}
   else if(a==='connect')return connectKit();
   else if(a==='copy'){const t=kitReport();try{await navigator.clipboard.writeText(t);toast('Kit report copied. Paste it into the chat.')}catch(_){$('#klog').textContent=t;toast('Select and copy the text under Last hits.')}return}
@@ -126,5 +131,5 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden&&run){halt(
 addEventListener('pointerdown',()=>audio(),{once:true,capture:true});
 
 addEventListener('resize',layout);layout();scene();show();
-loadKit().then(()=>{if(!run&&tab!=='res')show();if(navigator.permissions&&navigator.requestMIDIAccess)navigator.permissions.query({name:'midi'}).then(p=>{if(p.state==='granted')connectKit()}).catch(()=>{})});
+loadKit().then(()=>{if(!run&&tab!=='res'&&tab!=='sync')show();if(navigator.permissions&&navigator.requestMIDIAccess)navigator.permissions.query({name:'midi'}).then(p=>{if(p.state==='granted')connectKit()}).catch(()=>{})});
 document.fonts&&document.fonts.ready.then(()=>{if(!run)draw()});

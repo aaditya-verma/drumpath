@@ -44,7 +44,7 @@ function idle(){const c=chart(),b=it.r&&it.id==='add'?13:5;prev={...c,at:c.spb*4
 function burst(n){const q=n.j===2,N=run&&!it.r&&opt.fx?20:opt.fx?13:6;pops.push({l:n.l,dt:n.dt,q,at:T()});if(run&&run.auto)n.dt=0;const[x,y,k]=prj(LX(n.l),0);for(let i=0;i<(q?N:4);i++){const a=-Math.PI*(.08+.84*Math.random()),s=k*(1.1+1.9*Math.random());parts.push({x:x+Math.cos(a)*k*.3,y,vx:Math.cos(a)*s*.62,vy:Math.sin(a)*s,b:T(),d:230+190*Math.random(),c:q?(i%3?V[n.v][1]:'#fff3cf'):'#9aa4ae'})}if(parts.length>150)parts.splice(0,parts.length-150)}
 const quad=(x0,x1,y0,y1)=>{const a=prj(x0,y0),b=prj(x1,y0),c=prj(x1,y1),d=prj(x0,y1);g.beginPath();g.moveTo(a[0],a[1]);g.lineTo(b[0],b[1]);g.lineTo(c[0],c[1]);g.lineTo(d[0],d[1]);g.closePath()};
 const shp=(x,y,k,foot,r=1)=>{g.beginPath();if(foot)g.roundRect(x-k*.60*r,y-k*.15*r,k*1.2*r,k*.30*r,k*.12);else g.ellipse(x,y,k*.44*r,k*.235*r,0,0,7)};
-function draw(){const R=run||prev;if(!R||!W)return;const t=run?now():R.at;back3(t);g.clearRect(0,0,W,VH);const far=SPD*AHEAD;
+function draw(){const R=run||prev;if(!R||!W)return;const t=run?see():R.at;back3(t);g.clearRect(0,0,W,VH);const far=SPD*AHEAD;
  /* lanes: thin glass, brightest at the line */
  LK.forEach(l=>{const x=LX(l),on=me.has(l),a=prj(x,-.4),b=prj(x,far);const q=g.createLinearGradient(0,a[1],0,b[1]);q.addColorStop(0,on?'#dff1ff2e':'#dff1ff10');q.addColorStop(1,'#dff1ff00');g.fillStyle=q;quad(x-.7,x+.7,-1.2,far);g.fill()});
  /* lane edges: a soft cyan light, as in the reference, strongest near the line */

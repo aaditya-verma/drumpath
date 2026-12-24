@@ -316,7 +316,7 @@ function notaTick(){
   // status line (Notation-only view: the grid's count-in and bar counter are hidden)
   let st='';
   if(mode==='notation'){
-    if(run){const rel=performance.now()-run.base;if(rel<run.cinMs){const c=run.clicks.filter(c=>c.cin&&c.t<=rel).pop();st=c?'Count-in · '+c.n:'Get ready';}
+    if(run){const rel=SoundClock.see()-run.base;if(rel<run.cinMs){const c=run.clicks.filter(c=>c.cin&&c.t<=rel).pop();st=c?'Count-in · '+c.n:'Get ready';}
       else{const tb=run.reps*run.ex.bars,bar=Math.min(tb,Math.floor((rel-run.cinMs)/run.barMs)+1);st=(run.ex.meter?run.ex.meter+' · ':'')+'Bar '+bar+' / '+tb;
         if(run.ex.labels){const bl=run.ex.labels[(bar-1)%run.ex.bars];if(bl)st+=' · '+bl;}
         if(ROUTINE.on)st+=' · Routine '+mmss(ROUTINE.endAt-performance.now())+' left';
@@ -328,7 +328,7 @@ function notaTick(){
   const ph=svg.querySelector('.nph');
   if(!run||run.ex!==lay.ex){if(NOTA.runRef){NOTA.runRef=null;svg.querySelectorAll('.nh[class*=" "]').forEach(g=>g.setAttribute('class','nh'));NOTA.cls={};
       svg.querySelectorAll('.ncnt.on').forEach(t=>t.classList.remove('on'));NOTA.lastPi=-1;ph.setAttribute('x1',-9);ph.setAttribute('x2',-9);}return;}
-  const R=run,plen=lay.plen,patMs=R.barMs*R.ex.bars,now=performance.now(),rel=now-R.base-R.cinMs;
+  const R=run,plen=lay.plen,patMs=R.barMs*R.ex.bars,now=SoundClock.see(),rel=now-R.base-R.cinMs;
   if(NOTA.runRef!==R){NOTA.runRef=R;NOTA.byRep={};R.evs.forEach(e=>{if(e.listen)return;const r=Math.floor(e.step/plen);(NOTA.byRep[r]=NOTA.byRep[r]||[]).push(e);});NOTA.cls={};}
   if(rel<0||rel>=R.totalMs-R.cinMs){ph.setAttribute('x1',-9);ph.setAttribute('x2',-9);return;}
   const rep=Math.floor(rel/patMs),pos=(rel%patMs)/R.stepMs,pi=Math.min(plen-1,Math.floor(pos)),s=lay.steps[pi],sy=lay.sys[s.sys];

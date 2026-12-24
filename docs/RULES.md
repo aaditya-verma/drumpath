@@ -8,3 +8,4 @@
 - No song audio or lyrics in the app; songs are titles + lesson tags, played along to the owner's own audio.
 - Weeks run Sunday to Saturday.
 - RULES C10 (v36): a build step that changes behaviour updates the matching How it works page(s) and tour step(s) (`src/guide/`) in the same step, bumps `GD_CHECKED`, and writes that version's What's new (2–4 bullets, `GD_NEW`). Tours reach other pages only through `guideGo()`.
+- RULES C11 (v38): anything that moves, lights up or counts with a sound uses the shared sound clock (`lib/clock.0.1.0.js`). Every build runs `tools/headless/sync.mjs` (±10 ms). After a change to sound, movement or timing the owner repeats the device check.

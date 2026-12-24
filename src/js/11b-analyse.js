@@ -53,7 +53,7 @@ function fromAnalysis(a,src,extra){const F=a.features;
 
 /* ---------- route 2: record my playing ---------- */
 let REC=null;   // while set, hit() feeds notes here instead of a scored run (04-engine.js)
-function recordHit(v,vel,t,art){if(REC&&REC.on)REC.notes.push({v,vel,t:t-state.lat,art:art||''});}
+function recordHit(v,vel,t,art){if(REC&&REC.on)REC.notes.push({v,vel,t:SoundClock.pos(t-state.lat)*1000,art:art||''});}
 function playRoute(s,body){
   const bpm0=songBpm(s)||100;
   body.innerHTML=`<div class="card" style="margin-top:10px"><p style="margin-top:0">Put the song on (headphones or speaker), set its tempo, press <b>Record</b>. After one bar of count-in, play along for 8 bars or more, then <b>Stop</b>.</p>
@@ -68,13 +68,18 @@ function playRoute(s,body){
 }
 function meterInfo(meter){const [num,den]=meter.split('/').map(Number);const comp=den===8&&num%3===0&&num>3;
   return {num,den,comp,beats:comp?num/3:den===8?num/2:num,quarterPerBeat:comp?1.5:den===8?0.5:1};}
-function startRecording(bpm,meter,clickOn,body){
-  const a=audio(),mi=meterInfo(meter),beatMs=60000/bpm,now=performance.now(),t0=now+300,cin=mi.beats*beatMs;
+/* times here are on the sound's own clock (ms of audio time, C11): the click is booked on it, and a hit is stored as the moment
+   of the click it was played to, whatever delay the device has */
+async function startRecording(bpm,meter,clickOn,body){
+  if(REC)return;const wait=REC={wait:true};
+  const a=audio();if(a.state!=='running'){try{await a.resume();}catch(_){}}
+  const w=SoundClock.ready();if(w)await w;if(REC!==wait)return;if(!body.isConnected&&w){REC=null;return;}
+  const mi=meterInfo(meter),beatMs=60000/bpm,t0=a.currentTime*1000+300,cin=mi.beats*beatMs;
   REC={on:true,bpm,meter,notes:[],t0:t0+cin,nodes:[],stopAt:0,body};
-  const toAc=pt=>a.currentTime+(pt-performance.now())/1000;let nb=0;
-  const sched=()=>{if(!REC||!REC.on)return;const horizon=performance.now()+400;
-    while(true){const bt=t0+nb*beatMs;if(bt>horizon)break;if(nb<mi.beats||clickOn)click(toAc(bt),nb%mi.beats===0?'acc':'beat',REC.nodes);nb++;}
-    const el=$('#rc_st',body);if(el){const since=performance.now()-REC.t0;el.textContent=since<0?'Count-in '+Math.ceil(-since/beatMs):'Bar '+(Math.floor(since/(beatMs*mi.beats))+1)+' · '+REC.notes.length+' notes';}
+  let nb=0;
+  const sched=()=>{if(!REC||!REC.on)return;SoundClock.hold(5000);const horizon=a.currentTime*1000+700;
+    while(true){const bt=t0+nb*beatMs;if(bt>horizon)break;if(nb<mi.beats||clickOn)click(bt/1000,nb%mi.beats===0?'acc':'beat',REC.nodes);nb++;}
+    const el=$('#rc_st',body);if(el){const since=SoundClock.pos(SoundClock.see())*1000-REC.t0;el.textContent=since<0?'Count-in '+Math.ceil(-since/beatMs):'Bar '+(Math.floor(since/(beatMs*mi.beats))+1)+' · '+REC.notes.length+' notes';}
     REC.timer=setTimeout(sched,100);};
   sched();const b=$('#rc_go',body);if(b){b.textContent='■ Stop';}
 }

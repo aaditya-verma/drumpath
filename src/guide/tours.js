@@ -6,7 +6,7 @@
    run = the step starts a run (it is saved and counts, D-044 b); sim = test-only: does what the owner would do.
    RULES C10: a build step that changes a screen updates its tour steps here and bumps GD_CHECKED. */
 'use strict';
-const GD_CHECKED=37;   // every tour step and How page below was checked against this app version
+const GD_CHECKED=38;   // every tour step and How page below was checked against this app version
 const gdNav=k=>gdVis(`#bnav [data-nav="${k}"]`)||gdVis(`#tabs [data-nav="${k}"]`);
 const gdLessonAt=()=>({v:'lesson',id:gdLesson()});
 const gdPracAt=()=>({v:'practice',id:gdPracId()});
@@ -83,8 +83,17 @@ const GD_TOURS=[
   {k:'look',at:'game',el:'#gmnext',t:'<b>Play</b> opens Fourway on the suggested drill. Each hand and foot has its own lane, and the result shows which limb pulls another off time.'},
   {k:'look',at:'game',el:'#gmmapb',t:'<b>Lesson map</b> shows which lessons and theory cards each drill trains, and what isn’t in the game yet. Tap a number to see them.'},
   {k:'look',at:'game',el:'#gmdrills .gmrow',t:'Every drill comes from a lesson. Your best run shows here. Use <b>DrumPath</b> in the game to come back.'}]},
+ {id:'new38',n:0,t:'What’s new in v38',sub:'picture and sound together',from:'More › Guide',whatsnew:38,steps:[
+  {k:'look',at:'kit',el:'#synccard',how:'sync',t:'New: <b>Sync check</b>. Watch a dot land with a click, say which came first, and the picture on this device is set to match. Do this first.'},
+  {k:'look',at:'kit',el:'#view [data-act="latency"]',how:'sync',t:'Then run the <b>latency test</b> once more. The app now knows this device’s sound delay, so an older kit number can make you look early.'},
+  {k:'look',at:gdPracAt,el:'#go',t:'Notes now cross the line when you hear them, for the whole run. The very first Start may take a second while the sound gets ready.'}]},
 ];
-const GD_NEW=[{v:37,date:'25 Dec 2026',tour:'new37',items:[
+const GD_NEW=[{v:38,date:'25 Dec 2026',tour:'new38',items:[
+  'Picture and sound stay together for the whole run, in practice, notation, Hear it, recording and Fourway.',
+  'Kit › Sync check sets the picture delay of this device. Fourway uses the same number.',
+  'Run the latency test again on each device you practise on. The pass rule and scoring are unchanged.',
+  'If the sound arrives very late (often Bluetooth), the app tells you.']},
+ {v:37,date:'25 Dec 2026',tour:'new37',items:[
   'A Game tab: Fourway, six limb-independence drills and three demo songs, played on your kit.',
   'After each run it shows every limb’s timing and which limb pulls another off time.',
   'Game › Lesson map: which lessons and theory cards each drill trains. Lessons get an “In the game” button.',
@@ -100,14 +109,14 @@ const GD_PAGES={
   practise:{t:'Practise',what:'Today’s plan again, the song you’re closest to, lessons in progress, time feel and tools.',tours:['lesson'],how:['today','pass'],words:['Beat']},
   lessons:{t:'Lessons',what:'The skill map: Levels 0–10, each split into strands, each strand into lessons, in order.',tours:['lesson'],how:['pass']},
   lesson:{t:'A lesson',what:'Its target tempo, best score, practice time, tempo ladder, pads, songs that use it and every run.',tours:['lesson','prac'],how:['pass','scoring']},
-  practice:{t:'Practice screen',what:'The lane (or notation), tempo, exercises and Start. Hit the notes as they cross the line.',tours:['prac','lesson'],how:['scoring','pass'],words:['Beat','BPM']},
+  practice:{t:'Practice screen',what:'The lane (or notation), tempo, exercises and Start. Hit the notes as they cross the line.',tours:['prac','lesson'],how:['scoring','pass','sync'],words:['Beat','BPM']},
   result:{t:'Result',what:'Your score for this run: notes on time, dynamics, pocket, and what to do next.',tours:['result'],how:['scoring','pass']},
   tapdrill:{t:'Tap drill',what:'Your current lesson on the screen pads, timing only; the click drops out for a bar.',tours:['today'],how:['today']},
   timedrill:{t:'Time feel drill',what:'Keep the beat while the click is quiet; land on time when it comes back.',tours:['time'],how:['gap']},
   timeresult:{t:'Time feel result',what:'How far off you were each time the click came back, and whether the ladder moved.',tours:['time'],how:['gap']},
   today:{t:'Today',what:'The screen for this item of your session: answer, play or write, then Next.',tours:['today'],how:['today']},
   time:{t:'Time feel',what:'The gap-click ladder, the tempo-drift test and your pocket over the last 30 days.',tours:['time'],how:['gap']},
-  kit:{t:'Kit',what:'Your kit drawing, pad mapping, the kit remote, latency and the kit check.',tours:['atkit'],how:['kitremote']},
+  kit:{t:'Kit',what:'Your kit drawing, pad mapping, the kit remote, latency, the Sync check and the kit check.',tours:['atkit','new38'],how:['sync','kitremote']},
   settings:{t:'Settings',what:'Scoring, theme, testing mode, Google Drive, storage, backups and the Guide’s hints.',tours:['new36'],how:['data']},
   progress:{t:'Progress',what:'Every run: timeline, calendar, pads and limbs, records. Tap anything to drill down.',tours:[],how:['scoring']},
   songs:{t:'Songs',what:'Your song library and how ready you are for each, from the lessons it uses.',tours:[],how:[]},
@@ -116,6 +125,6 @@ const GD_PAGES={
   library:{t:'Library',what:'MIDI, audio and docs from your Google Drive, kept on this device for offline use.',tours:[],how:['data']},
   studio:{t:'Studio',what:'Tag songs with lessons using Claude (the claude.ai home).',tours:[],how:['data']},
   reflect:{t:'Reflection',what:'Your weekly review, pain notes and badges.',tours:[],how:[]},
-  guide:{t:'Guide',what:'Tours you can take any time, How it works pages, and what’s new in each version.',tours:['welcome','new37'],how:[]},
+  guide:{t:'Guide',what:'Tours you can take any time, How it works pages, and what’s new in each version.',tours:['welcome','new38'],how:[]},
   game:{t:'Game',what:'Fourway: drills and songs with one lane for each hand and foot. Play opens the game; your best runs show here. Lesson map links drills, lessons and theory.',tours:['new37'],how:[]},
 };

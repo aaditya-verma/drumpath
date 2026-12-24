@@ -15,6 +15,7 @@ script/style tag when files change so tablets pick up the new version.
 | `src/js/02-state.js` | Saved state (`localStorage` `drumpath.v1`, Claude account sync when framed), helpers |
 | `src/js/03-midi.js` | Web MIDI, articulation (open hi-hat / rim, CC 4 fallback), kit-check log, velocity check, test mode |
 | `src/js/04-engine.js` | Audio click + synth, `buildRun` (meters, clicks, swing, graces), `hit` matching, scoring (`finish`), note-lane canvas |
+| `lib/clock.0.1.0.js` | **Shared sound clock (S1, v38, RULES C11)**, used by DrumPath and Fourway: when is a sound heard (`SoundClock.heard`), what is heard now (`pos`), system time for drawing incl. this device's picture delay (`see`, `drumpath.picdelay`); follows the audio clock's leading edge and the reported delay during the whole run. Also the Sync check (`syncStair`, `syncCheck`). Nothing else reads `currentTime` or `outputLatency` to place a picture. A run follows it through `runFollow()` (notes, hits and extras move together, so scored offsets never change) |
 | `src/js/05-shell.js` | Theme (`TH`), icons, navigation + back stack (`go`, `back`, `VP`), More sheet, sheets, search, `render` |
 | `src/js/06-charts-agg.js` | SVG charts (bars, lines, ring, sparkline, hit strip), periods (weeks Sun–Sat), run/pad aggregation |
 | `src/js/07-home.js` | Home (hero, stats, coach notes, recent runs), Practise (today's plan) |
@@ -51,4 +52,5 @@ Serve the repo (`python3 -m http.server 8135`), then `node tools/headless/<check
 - `resim.mjs <url> out.json [compare.json]` — Levels 0–4, every exercise × 6 modes through the real engine, seeded; compare two builds run for run.
 - `guide.mjs` — G1: every tour step's page + target and the bubble (on screen, off the pads, off its target, C8-clean) on all 13 sizes, fresh and seeded (`SEED=backup.json` loads a real backup in memory), normal and at-the-kit view, + 125 % on tablet sizes; then the in-app guide tests.
 - `layout.mjs` — RULES C8: the in-app layout sweep on 13 sizes, fresh and seeded, normal and at-the-kit view, + 125 % on tablet sizes.
+- `sync.mjs <url> [filter]` — **RULES C11, run on every build**: what is drawn against the exact start of each sound, DrumPath + Fourway: normal runs, 180 ms delay (at once, late, wrong again), pause, freeze, 90 s, notation, Hear it, recording, picture delay, Sync check. Targets ±10 ms. v37 fails it.
 - `game.mjs` — Fourway: a fake Nitro through the real MIDI handler (delay, pull, half-open hats, double messages, DrumPath's record unchanged) + layout on the 13 C8 sizes, + 125 % on tablet sizes.

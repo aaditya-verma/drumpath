@@ -10,11 +10,11 @@ const fake = () => { const inp = { name: 'Alesis DM7X', state: 'connected', onmi
   window.__play = (late, lat, note) => new Promise(res => { const R = run, N = { K: 36, S: 38, HH: 42, HP: 44, T1: 48, T2: 45, T3: 43, C: 49, R: 51 };
     const q = R.mine.map(n => ({ n, d: late(n) })).filter(x => x.d != null).map(x => ({ n: x.n, t: x.n.t + (x.d + lat) / 1000 })).sort((a, b) => a.t - b.t); let i = 0;
     const id = setInterval(() => { if (run !== R) { clearInterval(id); return res(); }
-      while (i < q.length && now() >= q[i].t) { const x = q[i++]; __note((note && note(x.n)) || N[x.n.v], 90, (R.t0 + outLat + x.t - ck) * 1000); } }, 4); }); };
+      while (i < q.length && now() >= q[i].t) { const x = q[i++]; __note((note && note(x.n)) || N[x.n.v], 90, SoundClock.heard(R.t0 + x.t)); } }, 4); }); };
 const b = await launch(); const errs = [];
 async function page(init, ctx) { ctx = ctx || await b.newContext({ viewport: { width: 1280, height: 800 } }); const p = await ctx.newPage();
   await p.route(/^https?:\/\/(?!localhost|127\.0\.0\.1)/, r => r.abort()); p.on('pageerror', e => errs.push(String(e))); await p.addInitScript(fake);
-  if (init) await init(p); await p.goto(base + '/game/', { waitUntil: 'load' }); await p.waitForTimeout(500); await p.mouse.click(5, 300); return p; }
+  if (init) await init(p); await p.goto(base + '/game/', { waitUntil: 'load' }); await p.waitForTimeout(500); await p.mouse.click(5, 300); await p.waitForTimeout(1400); return p; }   // the first touch wakes the sound; its delay is known about a second later (S1)
 const seedDb = p => p.evaluate(() => new Promise((res, rej) => { const r = indexedDB.open('drumpath', 1); r.onupgradeneeded = () => ['state', 'runs', 'files'].forEach(s => r.result.createObjectStore(s));
   r.onsuccess = () => { const db = r.result, t = db.transaction('state', 'readwrite'); t.objectStore('state').put({ rev: 7, lat: 40, map: { 36: 'K', 38: 'S', 42: 'HH', 46: 'HH', 44: 'HP', 60: 'C', 48: 'T1', 45: 'T2', 43: 'T3', 51: 'R' }, art: { 46: 'open' } }, 'main'); t.oncomplete = () => { db.close(); res(); }; }; r.onerror = rej; }));
 const readDb = p => p.evaluate(() => new Promise(res => { const r = indexedDB.open('drumpath'); r.onsuccess = () => { const db = r.result, q = db.transaction('state').objectStore('state').get('main'); q.onsuccess = () => { db.close(); res(JSON.stringify([db.version, q.result])); }; }; }));
@@ -25,7 +25,7 @@ await Promise.all([
   (async () => { // storage
     const p = await page(); T('No DrumPath on this device: no database is created', !(await p.evaluate(async () => (await indexedDB.databases()).some(d => d.name === 'drumpath'))));
     T('Standard notes used, with 23, 21 and 58 added', await p.evaluate(() => KIT.from === 'defaults' && KIT.map[23] === 'HH' && KIT.map[21] === 'HP' && KIT.map[58] === 'T3'));
-    await seedDb(p); const before = await readDb(p); await p.reload(); await p.waitForTimeout(700); await p.evaluate(() => connectKit()); await p.mouse.click(5, 300);
+    await seedDb(p); const before = await readDb(p); await p.reload(); await p.waitForTimeout(700); await p.evaluate(() => connectKit()); await p.mouse.click(5, 300); await p.waitForTimeout(1400);
     T('Saved pad map and kit delay are read', await p.evaluate(() => KIT.from === 'DrumPath' && KIT.map[60] === 'C' && kitOff() === 40 && KIT.map[23] === 'HH'));
     // an honest player on a kit that is 40 ms late
     await sel(p, 'left', 160); await p.evaluate(() => { window.__d = 0; const k = drum; drum = (...a) => { __d++; k(...a); }; start(false); }); await p.waitForTimeout(60);
@@ -69,7 +69,7 @@ const SIZES = [[360, 740], [360, 780], [400, 860], [412, 915], [640, 937], [760,
 await Promise.all([0, 1].map(async part => { for (const [w, h] of SIZES.filter((_, i) => i % 2 === part)) for (const z of TAB.has(w + 'x' + h) ? [1, 1.25] : [1]) { const ctx = await b.newContext({ viewport: { width: w, height: h }, hasTouch: true, isMobile: true }); const p = await page(null, ctx);
   if (z !== 1) await p.evaluate(z => { document.documentElement.style.zoom = z; dispatchEvent(new Event('resize')); }, z);
   await p.evaluate(() => connectKit());
-  for (const view of ['play', 'setup', 'kit', 'result', 'run']) {
+  for (const view of ['play', 'setup', 'kit', 'sync', 'result', 'run']) {
     await p.evaluate(async v => { if (v === 'result') { pick(DR[3]); const c = chart(); run = { ...c, src: { kit: 9, screen: 0 }, open: [3, 9], t0: 0, best: 12, ext: 3 }; run.mine.forEach((n, i) => { n.j = i % 3 ? 2 : 1; n.dt = (i % 5) * 9 - 10 + (n.l === 'LF' ? 25 : 0); }); done(); } else if (v === 'run') { await start(false); await new Promise(r => setTimeout(r, 900)); } else { tab = v; show(); } }, view); checks++;
     const f = await p.evaluate(z => { const out = [], W = innerWidth, H = innerHeight, r = e => e.getBoundingClientRect(), vis = e => { const b = r(e); return b.width > 0 && getComputedStyle(e).visibility !== 'hidden'; };
       if (document.documentElement.scrollWidth > W + 1) out.push('page wider than screen');

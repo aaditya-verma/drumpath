@@ -85,9 +85,9 @@ function simVel(e,mode,even){
 async function simulate(jit,mode){
   await startRun();const R=run;const even=R.ex.dyn==='even';
   R.evs.forEach(e=>{if(e.listen)return;
-    const j=jit?(Math.random()*2-1)*jit:0, tt=e.t+j+state.lat;
-    if(e.gr&&mode!=='nograce')for(let k=e.gr;k>=1;k--){const gt=tt-30*k;setTimeout(()=>{if(run===R)hit(e.v,mode==='dyn'?95:45,gt,e.art);},Math.max(0,gt-performance.now()));}
-    setTimeout(()=>{if(run===R)hit(e.v,simVel(e,mode,even),tt,e.art?(mode==='art'?(e.art==='open'?'closed':e.art==='closed'?'open':e.art==='rim'?'head':'rim'):e.art):undefined);},Math.max(0,tt-performance.now()));
+    const j=jit?(Math.random()*2-1)*jit:0, tt=e.t+j+state.lat, at=()=>e.t+j+state.lat;   // read when it plays: the run follows the sound clock
+    if(e.gr&&mode!=='nograce')for(let k=e.gr;k>=1;k--){const gt=tt-30*k;setTimeout(()=>{if(run===R)hit(e.v,mode==='dyn'?95:45,at()-30*k,e.art);},Math.max(0,gt-performance.now()));}
+    setTimeout(()=>{if(run===R)hit(e.v,simVel(e,mode,even),at(),e.art?(mode==='art'?(e.art==='open'?'closed':e.art==='closed'?'open':e.art==='rim'?'head':'rim'):e.art):undefined);},Math.max(0,tt-performance.now()));
   });
 }
 function validateLessons(){

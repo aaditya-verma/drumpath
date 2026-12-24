@@ -98,6 +98,8 @@ async function layoutSweep(){
     await pr('Today · At the kit · kit hint',()=>{p1Dev('planMode','kit');go('home');},()=>view);
     await pr('Session strip · kit hint',()=>{p1Dev('planMode','go');p1Start(1);p1ClosePrac();closeSheets();go('theory',null,{keep:true});},()=>view);
     SES=null;await pr('Sheet · kit hint',()=>{closeSheets();openSheet('Quick look','<p>A short sheet.</p>');},()=>document.querySelector('.modal'));closeSheets();
+    await pr('Sync check',()=>{closeSheets();go('kit');openSync();},()=>document.querySelector('.modal'));
+    await pr('Sync check · result',()=>{const e=$('#synck');for(const a of ['same','pic','pic','pic','snd','snd','snd','pic','snd','pic','snd','pic','snd','pic','snd','pic','snd']){const b=e.querySelector(`[data-sy="${a}"]`);if(!b)break;b.disabled=false;b.click();}},()=>document.querySelector('.modal'));closeSheets();
     await pr('Kit · remote card learning',()=>{KP.learn={k:'back',notes:[],t0:0,miss:true};go('kit');},()=>view);KP.learn=null;
     state.remote=JSON.parse(kr);KP.fakeKit=kf;kpViewBtn();}
   // P3 time feel: the page (kit and screen-pads ladders, with a drift test and pocket data), a gap drill on the kit and on the

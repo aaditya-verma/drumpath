@@ -56,7 +56,7 @@ document.addEventListener('click',async e=>{
   if(a==='theme'){cycleTheme();return;}
   if(a==='ex'){if(run||ROUTINE.on)return;exI=+d.i;LP().ex=exI;renderPracBar();renderPads(L.ex[exI]);makePreview();draw();return;}
   if(a==='stretch'){if(run)return;stretchMode=!stretchMode;const p=P(L.id);bpm=stretchMode?(p.stretchBpm||Math.min(L.bpm[1]+5,stretchMax(L.id)||L.bpm[1]+5)):p.bpm;$('#bpmv').textContent=bpm;renderPracBar();makePreview();draw();return;}
-  if(a==='go'){if(run){routineStop();stopRun();}else if(typeof KP!=='undefined'&&KP.arm)kpDisarm();else kpStart();return;}   // P2: kpStart = startRun, or wait for the first hit (opt-in)
+  if(a==='go'){if(startCancel()){routineStop();return;}if(run){routineStop();stopRun();}else if(typeof KP!=='undefined'&&KP.arm)kpDisarm();else kpStart();return;}   // P2: kpStart = startRun, or wait for the first hit (opt-in)
   if(a==='routine'){if(!run)routineStart();return;}
   if(a==='routinestop'){routineStop();if(run)stopRun();return;}
   if(a==='subclick'){if(run)return;state.set.subclick=!state.set.subclick;save();renderPracBar();makePreview();draw();return;}
@@ -66,6 +66,8 @@ document.addEventListener('click',async e=>{
   if(a==='pexit'){routineStop();stopRun();kpDisarm();$('#prac').classList.add('hidden');try{wake&&wake.release();}catch(_){}wake=null;L=null;render();return;}
   if(a==='bpm-'||a==='bpm+'){if(run)return;bpm=Math.max(30,Math.min(300,bpm+(a==='bpm+'?5:-5)));$('#bpmv').textContent=bpm;makePreview();draw();return;}
   if(a==='midi'){connectMidi();return;}
+  if(a==='sync'){openSync();return;}
+  if(a==='pic-'||a==='pic+'){SoundClock.setPic(SoundClock.pic+(a==='pic+'?5:-5),!SANDBOX);render();return;}
   if(a==='latency'){L={id:'latency',t:'Latency test',calib:true,bpm:[90,90],ex:[X('Snare on the click',1,{S:'x'.repeat(16)},{bars:4})],loop:1};exI=0;bpm=90;
     $('#prac').classList.remove('hidden');$('#result').classList.add('hidden');$('#ptitle').textContent='Latency test: hit the snare exactly on each click';renderPracBar();renderPads(L.ex[0]);sizeCv();makePreview();draw();return;}
   if(a==='p1touch'){p1TouchCalib();return;}

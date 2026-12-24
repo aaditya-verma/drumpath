@@ -6,8 +6,17 @@ function audio(){
   if(!ac){ac=new (window.AudioContext||window.webkitAudioContext)();
     noiseBuf=ac.createBuffer(1,ac.sampleRate,ac.sampleRate);const d=noiseBuf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;}
   if(ac.state==='suspended')ac.resume();
+  SoundClock.use(ac);SoundClock.hold(60000);
   return ac;
 }
+/* C11 (S1): the run follows the shared sound clock (lib/clock) all the way through. When the clock is corrected, the whole run
+   moves with it — notes, hits already played and extras alike — so every offset that was scored stays exactly as it was. */
+function runFollow(R){
+  if(!R||!R.live)return;const d=SoundClock.heard(R.t0)-R.base;if(Math.abs(d)<0.2)return;
+  R.base+=d;R.end+=d;for(const e of R.evs){e.t+=d;if(e.hitT!=null)e.hitT+=d;for(const g of e.graces)g.t+=d;}for(const x of R.extras)x.t+=d;
+}
+let startWait=0,startTok=0,slowSaid=false;   // startWait: Start was tapped and the sound is still getting ready (first sound of a visit only)
+function startCancel(){if(!startWait)return false;startWait=0;startTok++;const g=$('#go');if(g)g.textContent='Start';feedTxt('',TH.muted);return true;}
 function env(g,t,peak,dec){g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(peak,t+0.002);g.gain.exponentialRampToValueAtTime(0.0001,t+dec);}
 function click(t,kind,nodes){
   const o=ac.createOscillator(),g=ac.createGain();
@@ -133,23 +142,26 @@ function renderPads(ex){   // P3: a time drill played on the screen pads (L.pads
   $('#pads').innerHTML=vs.map(v=>`<button data-pad="${v}" style="border-color:${VOICES[v].c};color:${VOICES[v].c}">${VOICES[v].n}</button>`).join('');
 }
 function sizeCv(){const r=cv.getBoundingClientRect(),d=devicePixelRatio||1,z=cv.clientWidth?r.width/cv.clientWidth:1;cv.width=Math.max(1,r.width*d);cv.height=Math.max(1,r.height*d);cx.setTransform(d*z,0,0,d*z,0,0);}   // z: CSS zoom (P2 at-the-kit view), 1 otherwise
-function makePreview(){preview=buildRun(L,L.ex[exI],bpm,0,{calib:L.calib});if(typeof notaRender==='function')notaRender();}
+function makePreview(){if(typeof document!=='undefined'&&!document.hidden){audio();SoundClock.hold(600000);}   // sound warmed up before Start, so the device's real delay is known
+  preview=buildRun(L,L.ex[exI],bpm,0,{calib:L.calib});if(typeof notaRender==='function')notaRender();}
 
 async function startRun(o){
   const a=audio(); if(a.state!=='running'){try{await a.resume();}catch(e){}}
-  let t0=a.currentTime+0.3; const pNow=performance.now(), cNow=a.currentTime;
-  const outLat=((a.outputLatency||0)+(a.baseLatency||0))*1000;
-  let base=pNow+(t0-cNow)*1000+outLat;
+  const w=o||run?null:SoundClock.ready();
+  if(w){const tk=++startTok,L0=L;startWait=tk;$('#go').textContent='Cancel';feedTxt('Getting the sound ready…',TH.muted);await w;
+    if(startWait!==tk)return;startWait=0;$('#go').textContent='Start';if(run||L!==L0||$('#prac').classList.contains('hidden'))return;}
+  const cNow=a.currentTime;let t0=cNow+0.3,base=SoundClock.heard(t0);
   // P2 (opt-in, 21-atkit.js): o.base = a heard time for the count-in's first click (tap-in), or o.anchor = the player's
   // first hit, which becomes the pattern's first note (no count-in; that note isn't scored). With no o, nothing changes.
   if(o&&o.anchor){const R0=buildRun(L,L.ex[exI],bpm,0,{calib:L.calib,cin:0}),sc0=R0.evs.filter(e=>!e.listen),f=sc0.length?Math.min(...sc0.map(e=>e.t)):0;base=o.anchor.t-f;}
   else if(o&&o.base!=null)base=o.base;
-  if(o)t0=cNow+(base-outLat-pNow)/1000;
+  if(o)t0=SoundClock.pos(base);
   run=buildRun(L,L.ex[exI],bpm,base,{calib:L.calib,cin:o&&o.anchor?0:undefined});
   if(o&&o.anchor){const sc=run.evs.filter(e=>!e.listen),f=sc.length?Math.min(...sc.map(e=>e.t)):0,at=sc.filter(e=>e.t===f),e0=at.find(e=>e.v===o.anchor.v)||at[0];
     if(e0){e0.anchor=true;e0.hitT=e0.t;e0.dt=0;e0.vel=o.anchor.vel||0;e0.hitArt=o.anchor.art;}run.firstHit=true;}
   run.stretch=!L.calib&&stretchMode&&canStretch(L.id)&&bpm>L.bpm[1];
-  run.t0=t0; run.startPerf=performance.now();
+  run.t0=t0; run.startPerf=performance.now(); run.live=true; SoundClock.hold(run.totalMs+10000);
+  if(SoundClock.slow()&&!slowSaid){slowSaid=true;toast('Your sound arrives '+SoundClock.delay()+' ms late (Bluetooth?). Use the speaker or a wire to practise.',5000);}
   run.clicks.forEach(c=>{if(!o||t0+c.t/1000>=cNow)click(t0+c.t/1000,c.k,run.nodes);});
   run.evs.forEach(e=>{if(e.listen&&(!o||t0+(e.t-base)/1000>=cNow))drum(e.v,t0+(e.t-base)/1000,run.nodes);});
   flashes={}; $('#pfeed').textContent=''; $('#go').textContent='Stop'; $('#result').classList.add('hidden');
@@ -160,6 +172,7 @@ async function startRun(o){
 }
 function stopRun(save_=true){
   if(typeof kpDisarm==='function')kpDisarm();   // P2: a waiting first-hit start is cancelled too
+  startCancel();
   if(!run)return; run.nodes.forEach(n=>{try{n.stop(0);}catch(e){}});
   if(save_&&!run.calib){if(L.theory||L.tap||L.time)thAddTime(performance.now()-run.startPerf);else addTime(L.id,performance.now()-run.startPerf);save();}
   run=null; $('#go').textContent='Start'; draw();
@@ -167,8 +180,8 @@ function stopRun(save_=true){
   if(typeof thPanelSync==='function')thPanelSync();
 }
 function loop(){
-  if(!run)return; draw(); const now=performance.now();
-  if(now>run.end+350){finish();return;}
+  if(!run)return; runFollow(run); draw(); const now=performance.now();
+  if(now>run.end+350+Math.max(0,SoundClock.pic)){finish();return;}
   requestAnimationFrame(loop);
 }
 function hit(v,vel,tp,art,src){
@@ -237,7 +250,7 @@ function draw(){
   const W=cv.clientWidth,H=cv.clientHeight; if(!W||!H)return;
   cx.clearRect(0,0,W,H);
   const R=run||preview; if(!R)return;
-  const now=run?performance.now():(R.base+R.cinMs-R.beatMs*0.6);
+  const now=run?SoundClock.see():(R.base+R.cinMs-R.beatMs*0.6);
   const vs=LANES.filter(v=>R.ex.v[v]); const n=vs.length; const top=34, lh=(H-top-6)/n;
   const hitX=Math.max(110,W*0.17); const ppm=(W-hitX)*0.62/Math.max(R.barMs,R.beatMs*3);
   // lanes

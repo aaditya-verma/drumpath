@@ -285,19 +285,24 @@ function thHearPlan(sp){
     const grp=mt.groups[mt.beatOf[j]],g=grp[1]-grp[0];words.push({t,i,w:(mt.full||mt.count)[j]||'',kon:thSylAt(sp.syl,mt,j,i),beat:j===grp[0],bn:mt.beatOf[j]+1});}
   return{evs,clicks,words,stepS,total:cinS+reps*n*stepS,cinS,n};
 }
+// the sound is on and its delay is known (C11); null when Hear it was stopped or changed meanwhile
+async function thHearReady(key){
+  HEAR.on=key;const b=document.querySelector(`[data-thhear="${key}"]`);if(b){b.classList.add('on');b.innerHTML='■ Stop';}
+  const a=audio();if(a.state!=='running'){try{await a.resume();}catch(_){}}
+  const w=SoundClock.ready();if(w)await w;return HEAR.on===key?a:null;
+}
 async function thHear(id,idx,spec){
   const k=THC[id];if(!k)return;const sp=spec||thHearSpecs(k)[idx||0];if(!sp)return;const key=id+':'+(idx==null?0:idx);
   if(HEAR.on===key){thHearStop();return;}thHearStop();
   if(sp.seq||sp.chords)return thHearTone(k,sp,key);
-  const a=audio();if(a.state!=='running'){try{await a.resume();}catch(_){}}
-  const P0=thHearPlan(sp),t0=a.currentTime+0.15;HEAR.on=key;HEAR.t0=t0;HEAR.spec=sp;
+  const a=await thHearReady(key);if(!a)return;
+  const P0=thHearPlan(sp),t0=a.currentTime+0.15;HEAR.t0=t0;HEAR.spec=sp;SoundClock.hold(P0.total*1000+5000);
   P0.evs.forEach(e=>thVoice(e.v,t0+e.t,e.gain,e.ch));P0.clicks.forEach(c=>click(t0+c.t,c.k,HEAR.nodes));
-  const b=document.querySelector(`[data-thhear="${key}"]`);if(b){b.classList.add('on');b.innerHTML='■ Stop';}
   // spoken count (Settings: voice on): beat numbers, or syllables when there is time for them
   if(state.set.thVoice&&window.speechSynthesis){const lead=0.06;P0.words.forEach(w=>{const say=(state.set.thKon||sp.kon||sp.syl)?(P0.stepS>=0.24||w.beat?w.kon:''):(w.beat?String(w.bn):(P0.stepS>=0.24?w.w:''));if(!say)return;
-    HEAR.timers.push(setTimeout(()=>{try{const u=new SpeechSynthesisUtterance(say);u.rate=1.6;u.volume=1;speechSynthesis.speak(u);}catch(_){}},Math.max(0,(t0+w.t-a.currentTime-lead)*1000)));});}
+    HEAR.timers.push(setTimeout(()=>{try{const u=new SpeechSynthesisUtterance(say);u.rate=1.6;u.volume=1;speechSynthesis.speak(u);}catch(_){}},Math.max(0,SoundClock.heard(t0+w.t)-performance.now()-lead*1000)));});}
   const dgKey=k.id,lay=TH_LAY[dgKey],wrap=document.querySelector(`[data-thdg="${dgKey}"]`);let lastI=-1;
-  const tick=()=>{if(HEAR.on!==key)return;const el=a.currentTime-t0;if(el>P0.total+0.2){thHearStop();return;}
+  const tick=()=>{if(HEAR.on!==key)return;const el=SoundClock.pos(SoundClock.see())-t0;if(el>P0.total+0.2){thHearStop();return;}
     const cur=P0.words.filter(w=>w.t<=el).pop();const bc=$('#thbig');
     if(el<P0.cinS){if(bc)bc.textContent='count-in';}
     else if(cur&&cur.i!==lastI){lastI=cur.i;if(bc)bc.textContent=(state.set.thKon||sp.kon||sp.syl)?cur.kon:cur.w;
@@ -318,16 +323,16 @@ function thTonePlan(sp){
   return{ev,total:t,beatS};
 }
 async function thHearTone(k,sp,key){
-  const a=audio();if(a.state!=='running'){try{await a.resume();}catch(_){}}
+  const a=await thHearReady(key);if(!a)return;
   if(!HEAR.tone||HEAR.tone.ctx!==a)HEAR.tone=new BacklineTone.Tone(a);
-  const P0=thTonePlan(sp),t0=a.currentTime+0.12,T=HEAR.tone;HEAR.on=key;
+  const P0=thTonePlan(sp),t0=a.currentTime+0.12,T=HEAR.tone;SoundClock.hold(P0.total*1000+5000);
   if(sp.seq)P0.ev.forEach(e=>e.notes.forEach(n=>sp.voice==='pad'?T.pad([n],t0+e.t,e.d):T.keys(n,t0+e.t,e.d)));
   else{T.progression(sp.chords,t0,P0.beatS,sp.beats||4);
     if(sp.ex){const ex=sp.ex,spb=ex.steps||4*ex.sub,n=spb*(ex.bars||1),stepS=P0.beatS/ex.sub,swOff=((ex.swing||0.5)-0.5)*2*stepS;for(let i=0;i*stepS<P0.total-1e-6;i++){const j=i%n;for(const v in ex.v){const c=ex.v[v][j];if(c&&c!=='.')thVoice(v,t0+i*stepS+((j%spb)%2?swOff:0),(c==='X'?1:c==='g'?0.22:0.55)*(sp.gain||0.8),c);}}}
     if(sp.click)for(let b=0;b*P0.beatS<P0.total-1e-6;b++)click(t0+b*P0.beatS,b%(sp.beats||4)===0?'acc':'beat',HEAR.nodes);}
-  const b=document.querySelector(`[data-thhear="${key}"]`);if(b){b.classList.add('on');b.innerHTML='■ Stop';}
   const wrap=document.querySelector(`[data-thdg="${k.id}"]`);let last=-1;
-  const tick=()=>{if(HEAR.on!==key)return;const el=a.currentTime-t0;if(el>P0.total+0.4){thHearStop();return;}
+  const tick=()=>{if(HEAR.on!==key)return;const el=SoundClock.pos(SoundClock.see())-t0-0.012;   // the keyboard voice starts softly: heard about 12 ms in
+    if(el>P0.total+0.4){thHearStop();return;}
     const cur=P0.ev.filter(e=>e.t<=el&&el<e.t+e.d).pop();const bc=$('#thbig');
     if(cur&&cur.i!==last){last=cur.i;if(bc)bc.textContent=cur.chord||cur.notes.map(n=>BacklineTone.noteName(n,sp.flats)).join(' ');
       if(wrap){wrap.querySelectorAll('.thkey.on,.thchd.on,.thfret.on').forEach(x=>x.classList.remove('on'));

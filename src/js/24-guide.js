@@ -61,12 +61,13 @@ function guideGo(v,p){if(v&&typeof v==='object'){p=v;v=v.v;}p=p||{};if(run)retur
 /* ---------- player ---------- */
 const GD={tour:null,i:0,t0:0,tick:null,clicked:false,list:false,sig:'',el:null,paused:false,hist:false,popIgnore:false,shown:{},showMe:null,lastPlace:''};
 const gdStep=()=>GD.tour&&GD.tour.steps[GD.i];
+const gdPush=()=>{try{history.pushState({gd:1},'');GD.hist=true;}catch(_){GD.hist=false;}};
 function gdStart(id,o={}){const t=o.tour||gdTour(id);if(!t)return false;if(run){toast('Tours start after the run');return false;}
   closeSheets();closeMore();gdStop(true);GD.tour=t;const rec=gdS().tours[t.id];
   const i=o.step!=null?o.step:(o.resume&&rec&&!rec.done?Math.min(rec.step,t.steps.length-1):0);
   if(!t.adhoc&&!o.quiet){gdS().tips[gdPage()]=gdS().tips[gdPage()]||Date.now();}
   if(t.whatsnew&&gdS().seenVer<t.whatsnew)gdS().seenVer=t.whatsnew;
-  try{history.pushState({gd:1},'');GD.hist=true;}catch(_){GD.hist=false;}
+  if(GD.popIgnore)GD.pushNext=true;else gdPush();   // the last tour's Back step is still being taken off: add this one's after that
   if(!GD.tick)GD.tick=setInterval(gdTick,250);gdEnter(i,{nav:true});return true;}
 function gdEnter(i,o={}){const t=GD.tour;if(!t)return;GD.i=Math.max(0,Math.min(i,t.steps.length-1));GD.t0=performance.now();GD.clicked=false;GD.list=false;GD.sig='';
   const s=gdStep();if(o.nav&&!gdHere(s.at))guideGo(gdRoute(s.at));
@@ -82,9 +83,11 @@ function gdNext(){if(!GD.tour)return;if(GD.i>=GD.tour.steps.length-1){gdFinish()
 function gdBack(){if(!GD.tour)return;if(GD.i===0)return;gdEnter(GD.i-1,{nav:true});}
 function gdFinish(end){const t=GD.tour;if(!t)return;if(!t.adhoc){gdRec(t.id,0,true);toast('Tour done ✓ '+t.t);}GD.tour=null;gdStop();if(end&&t.end)t.end.fn();else if(cur==='guide')render();}
 function gdClose(){gdStop();if(cur==='guide')render();}
-function gdStop(keepHist){if(GD.tour&&!GD.tour.adhoc)gdRec(GD.tour.id,GD.i,false);GD.tour=null;clearInterval(GD.tick);GD.tick=null;const l=$('#gdlay');if(l)l.remove();GD.el=null;
+function gdStop(keepHist){GD.pushNext=false;if(GD.tour&&!GD.tour.adhoc)gdRec(GD.tour.id,GD.i,false);GD.tour=null;clearInterval(GD.tick);GD.tick=null;const l=$('#gdlay');if(l)l.remove();GD.el=null;
   if(GD.hist&&!keepHist){GD.hist=false;try{if(history.state&&history.state.gd){GD.popIgnore=true;history.back();}}catch(_){}}}
-addEventListener('popstate',()=>{if(GD.popIgnore){GD.popIgnore=false;return;}if(!GD.tour)return;GD.hist=false;
+addEventListener('popstate',()=>{if(GD.popIgnore){GD.popIgnore=false;if(GD.pushNext){GD.pushNext=false;if(GD.tour)gdPush();}
+    if(GD.tour){const t=GD.tour,i=GD.i,again=()=>{if(GD.tour===t&&GD.i===i)gdScrollTo(gdTarget(gdStep()));};requestAnimationFrame(()=>{again();setTimeout(again,60);});}   // the browser puts the old scroll position back on this pop: show the new tour's target again
+    return;}if(!GD.tour)return;GD.hist=false;
   if(GD.i>0){gdBack();try{history.pushState({gd:1},'');GD.hist=true;}catch(_){}}else gdClose();});
 addEventListener('keydown',e=>{if(!GD.tour||GD.paused||e.target.closest('input,textarea,select,[contenteditable]'))return;
   if(e.key==='ArrowRight'){e.preventDefault();gdNext();}else if(e.key==='ArrowLeft'){e.preventDefault();gdBack();}else if(e.key==='Escape'){gdClose();}});
@@ -252,11 +255,13 @@ function gdCheckStep(){const s=gdStep(),lay=$('#gdlay'),b=lay&&$('.gdb',lay);GD.
     const big=tr.height+12>((pe&&gdVisEl(pe)?gdRect(pe).top:H)*0.55);if(!big&&gdOverlap(br,tr)>tr.width*tr.height*0.15)out.issues.push('bubble covers its target');}
   const la=layoutAudit(b);if(la.length)out.issues.push(...la.map(i=>i.kind+' '+i.what));
   return out;}
+// a step scrolls to its target on the next frame, so look only after two frames were really painted (a busy machine paints late)
+const gdPainted=()=>Promise.race([new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))),gdWait(3000)]);
 async function gdWalk(id,o={}){const t=gdTour(id),rows=[];gdStart(id,{step:0});await gdWait(o.wait||160);
   for(let i=0;i<t.steps.length;i++){if(i>0){const p=t.steps[i-1];
       if(p.k==='do'&&p.sim){await p.sim();const ok=await gdWaitFor(()=>GD.i===i||!GD.tour,o.runMs||25000);if(!ok||GD.i!==i)gdEnter(i,{nav:true});}
       else gdNext();await gdWait(o.wait||160);}
-    if(!GD.tour)break;if(document.querySelector('.modal')){closeSheets();await gdWait(60);}rows.push(gdCheckStep());}
+    if(!GD.tour)break;if(document.querySelector('.modal')){closeSheets();await gdWait(60);}await gdPainted();rows.push(gdCheckStep());}
   gdStop();return rows;}
 async function gdWalkAll(o={}){const keep=testSnap(),keepR=JSON.stringify(state.remote),kf=KP.fakeKit,keepG=JSON.stringify(state.guide),keepB=bpm,out=[];KP.fakeKit=true;SES=null;closeSheets();
   if(gdPracOpen())p1ClosePrac();go('home');
@@ -284,7 +289,7 @@ async function gdTests(){const R=[],T=(name,pass,det)=>R.push({name,pass:!!pass,
     Object.entries(GD_PAGES).forEach(([k,p])=>{(p.tours||[]).forEach(x=>{if(!gdTour(x))lk.push(k+' tour:'+x);});(p.how||[]).forEach(x=>{if(!gdHowOf(x))lk.push(k+' how:'+x);});});
     T('Every “How this works”, related and page-help link resolves',!lk.length,lk.join(', '));
     {const bs=[];for(const h of GD_HOW){gdShowMe(h.id);await gdWait(180);gdTick();if(!(gdHere(gdStep().at)&&gdTarget(gdStep())))bs.push(h.id+'@'+gdPage());gdStop();if(gdPracOpen())p1ClosePrac();}T('Every “Show me ›” opens its screen with the element lit',!bs.length,bs.join(', '));}
-    T('G1 set: tours 1–5, 10, 11 + What’s new; six How pages',['welcome','today','lesson','prac','result','time','atkit','new36','new37'].every(gdTour)&&['scoring','pass','today','gap','kitremote','data'].every(gdHowOf));
+    T('G1 set: tours 1–5, 10, 11 + What’s new; the How pages',['welcome','today','lesson','prac','result','time','atkit','new36','new37','new38'].every(gdTour)&&['scoring','pass','today','gap','kitremote','sync','data'].every(gdHowOf));
     T('Every prompt is short (≤ 3 lines on a phone: ≤ 175 characters)',GD_TOURS.every(t=>t.steps.every(s=>String(gdTxt(s.t)).replace(/<[^>]+>/g,'').length<=175)),GD_TOURS.flatMap(t=>t.steps.map(s=>String(gdTxt(s.t)).replace(/<[^>]+>/g,'').length)).sort((a,b)=>b-a)[0]);
     // How pages with fresh data
     {const fresh=testSnap();state.sessions=[];state.prog={};state.theory={cards:{},review:{},bookmarks:[],lastCard:null};thFill(state);
