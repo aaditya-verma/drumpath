@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0c0f12">
+<title>Fourway · DrumPath</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="game.css?v=1">
+</head>
+<body>
+<div class="stage" id="stage">
+  <canvas id="bg" aria-hidden="true"></canvas>
+  <canvas id="cv" role="img" aria-label="Four limb lanes with notes moving towards the hit line"></canvas>
+  <svg id="kit" viewBox="30 14 600 410" role="group" aria-label="Playable kit"></svg>
+  <div class="hud">
+    <div class="card"><h1>Fourway</h1><span id="hs"></span></div>
+    <span class="sp"></span>
+    <div class="card" id="hbox"><span id="hb">Ready</span><i><b id="hp"></b></i></div>
+    <button class="card mb" id="menu">Setup</button>
+  </div>
+  <div class="over" id="over"><div id="panel" tabindex="-1"></div></div>
+  <div id="toast" role="status" aria-live="polite" hidden></div>
+</div>
+<script src="js/data.js?v=1"></script>
+<script src="js/sound.js?v=1"></script>
+<script src="js/kit.js?v=1"></script>
+<script src="js/view.js?v=1"></script>
+<script src="js/play.js?v=1"></script>
+</body>
+</html>
