@@ -6,7 +6,7 @@
    run = the step starts a run (it is saved and counts, D-044 b); sim = test-only: does what the owner would do.
    RULES C10: a build step that changes a screen updates its tour steps here and bumps GD_CHECKED. */
 'use strict';
-const GD_CHECKED=36;   // every tour step and How page below was checked against this app version
+const GD_CHECKED=37;   // every tour step and How page below was checked against this app version
 const gdNav=k=>gdVis(`#bnav [data-nav="${k}"]`)||gdVis(`#tabs [data-nav="${k}"]`);
 const gdLessonAt=()=>({v:'lesson',id:gdLesson()});
 const gdPracAt=()=>({v:'practice',id:gdPracId()});
@@ -78,8 +78,18 @@ const GD_TOURS=[
   {k:'look',at:'home',el:'#helpbtn',t:'New: <b>?</b> on every page. Help for that page, its tour, and how it works.'},
   {k:'look',at:{v:'guide',tab:'tours'},el:'#view .gdtours',t:'More › <b>Guide</b>: tours you can take any time, and how the app works, with your own numbers.'},
   {k:'look',at:'settings',el:'#gdset',t:'Hints are off. Switch on <b>Show hints</b> for a small “New here? Tour” pill the first time you open a page.'}]},
+ {id:'new37',n:0,t:'What’s new in v37',sub:'the Game tab',from:'More › Guide',whatsnew:37,steps:[
+  {k:'look',at:'home',el:()=>gdNav('game')||gdVis('#morebtn'),t:'New: <b>Game</b>. On small phones it is under <b>More</b>.'},
+  {k:'look',at:'game',el:'#gmnext',t:'<b>Play</b> opens Fourway on the suggested drill. Each hand and foot has its own lane, and the result shows which limb pulls another off time.'},
+  {k:'look',at:'game',el:'#gmmapb',t:'<b>Lesson map</b> shows which lessons and theory cards each drill trains, and what isn’t in the game yet. Tap a number to see them.'},
+  {k:'look',at:'game',el:'#gmdrills .gmrow',t:'Every drill comes from a lesson. Your best run shows here. Use <b>DrumPath</b> in the game to come back.'}]},
 ];
-const GD_NEW=[{v:36,date:'16 Nov 2026',tour:'new36',items:[
+const GD_NEW=[{v:37,date:'25 Dec 2026',tour:'new37',items:[
+  'A Game tab: Fourway, six limb-independence drills and three demo songs, played on your kit.',
+  'After each run it shows every limb’s timing and which limb pulls another off time.',
+  'Game › Lesson map: which lessons and theory cards each drill trains. Lessons get an “In the game” button.',
+  'Your best run per drill shows on the Game page. Game runs don’t change lessons or your streak yet.']},
+ {v:36,date:'16 Nov 2026',tour:'new36',items:[
   'A Guide in More › Guide: tours with on-screen steps, and How it works pages with your own numbers.',
   '“?” on every page (and on the practice screen): what’s here, its tour, how it works.',
   'At the kit, the pads drive a tour: high tom = Next, rim = Back, kick + pedal = close.',
@@ -106,5 +116,6 @@ const GD_PAGES={
   library:{t:'Library',what:'MIDI, audio and docs from your Google Drive, kept on this device for offline use.',tours:[],how:['data']},
   studio:{t:'Studio',what:'Tag songs with lessons using Claude (the claude.ai home).',tours:[],how:['data']},
   reflect:{t:'Reflection',what:'Your weekly review, pain notes and badges.',tours:[],how:[]},
-  guide:{t:'Guide',what:'Tours you can take any time, How it works pages, and what’s new in each version.',tours:['welcome','new36'],how:[]},
+  guide:{t:'Guide',what:'Tours you can take any time, How it works pages, and what’s new in each version.',tours:['welcome','new37'],how:[]},
+  game:{t:'Game',what:'Fourway: drills and songs with one lane for each hand and foot. Play opens the game; your best runs show here. Lesson map links drills, lessons and theory.',tours:['new37'],how:[]},
 };

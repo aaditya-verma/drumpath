@@ -284,7 +284,7 @@ async function gdTests(){const R=[],T=(name,pass,det)=>R.push({name,pass:!!pass,
     Object.entries(GD_PAGES).forEach(([k,p])=>{(p.tours||[]).forEach(x=>{if(!gdTour(x))lk.push(k+' tour:'+x);});(p.how||[]).forEach(x=>{if(!gdHowOf(x))lk.push(k+' how:'+x);});});
     T('Every “How this works”, related and page-help link resolves',!lk.length,lk.join(', '));
     {const bs=[];for(const h of GD_HOW){gdShowMe(h.id);await gdWait(180);gdTick();if(!(gdHere(gdStep().at)&&gdTarget(gdStep())))bs.push(h.id+'@'+gdPage());gdStop();if(gdPracOpen())p1ClosePrac();}T('Every “Show me ›” opens its screen with the element lit',!bs.length,bs.join(', '));}
-    T('G1 set: tours 1–5, 10, 11 + What’s new; six How pages',['welcome','today','lesson','prac','result','time','atkit','new36'].every(gdTour)&&['scoring','pass','today','gap','kitremote','data'].every(gdHowOf));
+    T('G1 set: tours 1–5, 10, 11 + What’s new; six How pages',['welcome','today','lesson','prac','result','time','atkit','new36','new37'].every(gdTour)&&['scoring','pass','today','gap','kitremote','data'].every(gdHowOf));
     T('Every prompt is short (≤ 3 lines on a phone: ≤ 175 characters)',GD_TOURS.every(t=>t.steps.every(s=>String(gdTxt(s.t)).replace(/<[^>]+>/g,'').length<=175)),GD_TOURS.flatMap(t=>t.steps.map(s=>String(gdTxt(s.t)).replace(/<[^>]+>/g,'').length)).sort((a,b)=>b-a)[0]);
     // How pages with fresh data
     {const fresh=testSnap();state.sessions=[];state.prog={};state.theory={cards:{},review:{},bookmarks:[],lastCard:null};thFill(state);
@@ -335,9 +335,9 @@ async function gdTests(){const R=[],T=(name,pass,det)=>R.push({name,pass:!!pass,
      g.hints=true;go('time');T('Hints on: a “New here? Tour” pill the first time',!!$('#view .gdpill')&&/Tour · 5 steps/.test($('#view .gdpill').textContent));
      $('#view [data-gd="pillx"]').click();go('time');T('✕ dismisses it for good',!$('#view .gdpill')&&g.tips.time>0);GD.shown={};go('home');go('time');T('…and it doesn’t come back',!$('#view .gdpill'));g.hints=false;}
     // what's new
-    {const g=gdS();g.seenVer=0;openMore();T('What’s new: “New” on More › Guide after an update',/New/.test($('#msheet [data-gd="hub"]').textContent));closeMore();go('guide');T('…and a card in the Guide',/New in v36/.test(view.textContent));
-     view.querySelector('[data-gd="newoff"]').click();T('Not now: offered once only',g.seenVer===APP.v&&!/New in v36/.test(view.textContent));
-     g.seenVer=0;gdStart('new36');T('Taking the tour also marks it seen',g.seenVer===36);gdClose();}
+    {const g=gdS();g.seenVer=0;openMore();T('What’s new: “New” on More › Guide after an update',/New/.test($('#msheet [data-gd="hub"]').textContent));closeMore();go('guide');T('…and a card in the Guide',new RegExp('New in v'+APP.v).test(view.textContent));
+     view.querySelector('[data-gd="newoff"]').click();T('Not now: offered once only',g.seenVer===APP.v&&!new RegExp('New in v'+APP.v).test(view.textContent));
+     g.seenVer=0;gdStart('new'+APP.v);T('Taking the tour also marks it seen',g.seenVer===APP.v);gdClose();}
     // walk every step at this size
     {const rows=await gdWalkAll({runMs:25000});const bad=rows.filter(r=>r.issues.length||!r.here||!(r.el||r.why));
      T('Every tour step: its page and target, at '+innerWidth+'×'+innerHeight+(document.documentElement.classList.contains('atkit')?' (at-the-kit view)':''),!bad.length&&rows.length===GD_TOURS.reduce((a,t)=>a+t.steps.length,0),bad.slice(0,4).map(r=>r.tour+'#'+(r.i+1)+' '+r.page+(r.here?'':' not-here')+(r.el?'':' no-target')+' '+r.issues.join(';')).join(' | ')||rows.length+' steps');}

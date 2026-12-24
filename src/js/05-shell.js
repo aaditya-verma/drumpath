@@ -32,6 +32,7 @@ const ICONS={
   search:'<circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/>',
   theory:'<path d="M3 6h18M3 10h18M3 14h18"/><ellipse cx="9" cy="17.5" rx="3.2" ry="2.4" transform="rotate(-20 9 17.5)"/><path d="M12 17V3l5 2"/>',
   library:'<path d="M4 4h4v16H4zM10 4h4v16h-4z"/><path d="M15.5 5.2l3.9-1 3.1 14.6-3.9 1z"/>',
+  game:'<path d="M8.5 4L3 20M15.5 4L21 20M12 4v3M12 10v2.5"/><ellipse cx="12" cy="17" rx="4" ry="2.2"/>',
   more:'<circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/>',
   back:'<path d="M9 14L4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/>',
   sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
@@ -47,6 +48,7 @@ const NAVI={
   lessons:['Lessons','Skill map, levels, every lesson'],
   progress:['Progress','Timeline, calendar, pads, records'],
   songs:['Songs','Song library, readiness and matrix'],
+  game:['Game','Fourway: limb independence drills'],
   compare:['Compare','Crosstab any measure'],
   kit:['Kit','Your kit, pads, kit check, latency'],
   studio:['Studio','Tag songs with lessons (Claude)'],
@@ -54,8 +56,8 @@ const NAVI={
   library:['Library','MIDI, audio and docs from Drive'],
   settings:['Settings','Scoring, theme, backup'],
 };
-const PRIMARY=['home','practise','lessons','progress','songs'];
-const ALLNAV=['home','practise','lessons','progress','songs','theory','library','compare','studio','kit','settings'];
+const PRIMARY=['home','practise','lessons','progress','songs','game'];   // phones under 400 px show Game under More instead (app.css)
+const ALLNAV=['home','practise','lessons','progress','songs','game','theory','library','compare','studio','kit','settings'];
 
 /* ---------- view state + back stack ---------- */
 let cur='home';
@@ -136,7 +138,7 @@ function openSearch(){
 /* ---------- render ---------- */
 const view=$('#view');
 function render(){
-  const f={home:renderHome,practise:renderPractise,lessons:renderLessons,progress:renderProgress,songs:renderSongs,compare:renderCompare,studio:renderStudio,library:renderLibrary,theory:renderTheory,kit:renderKit,settings:renderSettings,today:renderToday,time:renderTime,reflect:renderReflect,guide:typeof renderGuide==='function'?renderGuide:renderHome}[cur]||renderHome;
+  const f={home:renderHome,practise:renderPractise,lessons:renderLessons,progress:renderProgress,songs:renderSongs,compare:renderCompare,studio:renderStudio,library:renderLibrary,theory:renderTheory,kit:renderKit,settings:renderSettings,today:renderToday,time:renderTime,reflect:renderReflect,game:renderGame,guide:typeof renderGuide==='function'?renderGuide:renderHome}[cur]||renderHome;
   try{f();}catch(e){console.error(e);view.innerHTML=`<div class="card"><b>Something went wrong drawing this page.</b><p class="mut">${esc(e.message)}</p></div>`;}
   if(typeof qlTerms==='function')qlTerms(view);   // P1b: dotted underline on known terms, first use per screen → Quick look
   if(typeof p1Bar==='function')p1Bar();   // P1 session strip at the top of the page while a session runs

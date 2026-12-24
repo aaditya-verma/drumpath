@@ -1,6 +1,7 @@
 /* Fourway — a run from count-in to limb report, and the three panels (Play, Setup, Kit). */
 'use strict';
 const opt=Object.assign({place:'palace',fx:1,kit:1,music:1,echo:0,remote:1},LS.get('opt',{}));if(!VN[opt.place])opt.place='palace';
+const asked=new URLSearchParams(location.search).get('play');if(DR.concat(SG).some(d=>d.id===asked))LS.set('it',asked);
 let vn=opt.place,it=DR.find(d=>d.id===LS.get('it',''))||SG.find(d=>d.id===LS.get('it',''))||DR[0],bpm=80,me=new Set(LK),run=null,prev=null,flash={},say={t:'',at:0},raf=0,ended=-1e9,nextStep=null,tab='play',starting=false;
 const setBpm=x=>{bpm=Math.max(40,Math.min(160,Math.round(x)))},firstBpm=x=>LS.get('bpm',{})[x.id]||Math.round(x.bpm*.75/5)*5;setBpm(firstBpm(it));
 const avg=a=>a.reduce((x,y)=>x+y,0)/a.length,ms=x=>(Math.round(x)>0?'+':'')+Math.round(x),med=a=>{const s=[...a].sort((x,y)=>x-y);return s.length%2?s[s.length>>1]:(s[s.length/2-1]+s[s.length/2])/2};
@@ -76,13 +77,13 @@ const esc=x=>String(x).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',
 const chip=(a,on,t)=>`<button class="chip" data-a="${a}" aria-pressed="${!!on}">${t}</button>`;
 const hint=()=>KIT.names.length&&opt.remote?`<p class="mut hint">At the kit: crash twice to play${nextStep?', high tom twice for the next step':''}.</p>`:'';
 function result(html,btns,next=1){tab='res';nextStep=btns[next]?btns[next][1]:null;$('#panel').innerHTML=`<div class="body">${html}</div><div class="foot">${btns.map((b,i)=>`<button class="${i?'sec':'big'}" data-b="${i}">${b[0]}</button>`).join('')}<button class="sec" data-a="tab:play">All drills</button>${hint()}</div>`;$('#panel')._b=btns;$('#over').hidden=false;idle();kit()}
-function show(msg){if(run)return;nextStep=null;$('#panel')._b=null;const tabs=`<div class="tabs" role="tablist">${[['play','Play'],['setup','Setup'],['kit','Kit']].map(([k,n])=>`<button role="tab" data-a="tab:${k}" aria-selected="${tab===k}">${n}${k==='kit'&&KIT.names.length?' ✓':''}</button>`).join('')}</div>`;let h,f='';
+function show(msg){if(run)return;nextStep=null;$('#panel')._b=null;const tabs=`<div class="tabs" role="tablist">${[['play','Play'],['setup','Setup'],['kit','Kit']].map(([k,n])=>`<button role="tab" data-a="tab:${k}" aria-selected="${tab===k}">${n}${k==='kit'&&KIT.names.length?' ✓':''}</button>`).join('')}<a href="../#game">DrumPath</a></div>`;let h,f='';
   if(tab==='setup')h=`<h3 style="margin-top:0">Place</h3><div class="row">${Object.keys(VN).map(k=>chip('place:'+k,k===vn,VN[k][0])).join('')}</div>
     <h3>Effects</h3><div class="row">${['Calm','Full'].map((x,i)=>chip('fx:'+i,i===opt.fx,x)).join('')}</div>
     <h3>Kit drawing</h3><div class="row">${[[1,'Clear'],[2,'Faint'],[0,'Hidden']].map(([i,x])=>chip('kit:'+i,i===opt.kit,x)).join('')}</div>
     <h3>Backing</h3><div class="row">${chip('music:1',opt.music,'Music')}${chip('music:0',!opt.music,'Click only')}</div>
     <h3>Screen and keyboard delay</h3><div class="row"><button class="chip" data-a="offS:-5" aria-label="5 milliseconds less">−5</button><span class="val">${offS} ms</span><button class="chip" data-a="offS:5" aria-label="5 milliseconds more">+5</button></div>
-    <h3>Screen</h3><div class="row"><button class="chip" data-a="full">Full screen</button><a class="chip" style="display:inline-flex;align-items:center;color:inherit;text-decoration:none" href="../">Open DrumPath</a></div>
+    <h3>Screen</h3><div class="row"><button class="chip" data-a="full">Full screen</button><a class="chip" style="display:inline-flex;align-items:center;color:inherit;text-decoration:none" href="../#game">Open DrumPath</a></div>
     <p class="mut" style="margin-top:10px">${fps?`Last run: ${fps} frames a second${lowQ?', with the picture simplified to keep up':''}. `:''}Keys: D pedal, F snare, J hi-hat or ride, Space kick, T Y G toms, H crash.</p>`;
   else if(tab==='kit')h=`<p>${KIT.names.length?`<span class="ok">Connected:</span> ${esc(KIT.names.join(', '))}`:KIT.err?`<span class="bad">${esc(KIT.err)}</span>`:'Plug the module into the tablet with USB, then connect.'}</p>
     <div class="row" style="margin-top:8px"><button class="chip" data-a="connect">${KIT.names.length?'Reconnect':'Connect the kit'}</button><button class="chip" data-a="cal">Timing check</button><button class="chip" data-a="copy">Copy kit report</button></div>
