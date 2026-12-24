@@ -20,4 +20,4 @@ const SG=[
 /* snare on every beat; the result sets the delay for the input you used */
 const CAL={id:'cal',cal:1,n:'Timing check',bpm:90,d:'Hit the snare on every click. The game measures the delay and removes it.',r:[['Snare on every click',{S:'x.x.x.x.'}],['Keep going',{S:'x.x.x.x.'}]]};
 /* places: name, accent, how far the lanes are darkened */
-const VN={palace:['Lamplit palace','#ffd9a0',.55],himalaya:['Himalayan drive','#fff',.42],forest:['Dangerous forest','#a9ffe0',1.15]};
+const VN={highway:['Night highway','#9fd8ff',.95],park:['Park morning','#fff6d8',.60],palace:['Lamplit palace','#ffd9a0',.55],himalaya:['Himalayan drive','#fff',.42],forest:['Dangerous forest','#a9ffe0',1.15]};
